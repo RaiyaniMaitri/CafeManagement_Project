@@ -1,0 +1,365 @@
+﻿@* @using API_CM.Models
+@model PaginatedResponseModel<API_CM.Models.ReservationModel>
+
+@{
+    ViewData["Title"] = "Reservation List";
+    var users = ViewBag.Users as List<SelectListItem> ?? new();
+    Layout = "~/Views/Shared/_StaffLayout.cshtml";
+}
+
+<div class="container mt-4">
+    <h2>@ViewData["Title"]</h2>
+
+    <a asp-action="AddEdit" class="btn btn-success mb-3">Add New Reservation</a>
+
+    <form asp-action="Filter" method="get" class="row g-3 mb-3">
+        <div class="col-md-3">
+            <select name="userId" class="form-control">
+                <option value="">-- Select User --</option>
+                @foreach (var user in users)
+                {
+                    <option value="@user.Value" selected="@(Context.Request.Query["userId"] == user.Value ? "selected" : null)">
+                        @user.Text
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="reservationDate" class="form-control" value="@Context.Request.Query["reservationDate"]" />
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-control">
+                <option value="">-- Select Status --</option>
+                <option value="Pending" selected="@(Context.Request.Query["status"] == "Pending" ? "selected" : null)">Pending</option>
+                <option value="Paid" selected="@(Context.Request.Query["status"] == "Paid" ? "selected" : null)">Paid</option>
+                <option value="Failed" selected="@(Context.Request.Query["status"] == "Failed" ? "selected" : null)">Failed</option>
+            </select>
+        </div>
+        <div class="col-md-12">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-action="Index" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+
+    <table class="table table-bordered table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Table No.</th>
+                <th>Guests</th>
+                <th>Reservation Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model != null && Model.Data != null && Model.Data.Any())
+            {
+                foreach (var item in Model.Data)
+                {
+                    <tr>
+                        <td>@item.ReservationId</td>
+                        <td>@item.User?.FullName</td>
+                        <td>@item.TableNumber</td>
+                        <td>@item.GuestsCount</td>
+                        <td>@item.ReservationDate?.ToString("yyyy-MM-dd")</td>
+                        <td>@item.Status</td>
+                        <td>
+                            <a asp-action="AddEdit" asp-route-id="@item.ReservationId" class="btn btn-sm btn-primary">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@item.ReservationId" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this reservation?');">Delete</a>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="7" class="text-center">No reservations found.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <nav>
+        <ul class="pagination">
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { page = i, pageSize = Model.PageSize })">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+</div>
+ *@
+
+
+
+@using API_CM.Models
+@model PaginatedResponseModel<API_CM.Models.ReservationModel>
+
+@{
+    ViewData["Title"] = "Reservation List";
+    var users = ViewBag.Users as List<SelectListItem> ?? new();
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="reservation-container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>@ViewData["Title"]</h2>
+        <a asp-action="AddEdit" class="btn btn-success">
+            <i class="bi bi-plus-circle me-1"></i> Add Reservation
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <form asp-action="Filter" method="get" class="row g-3 mb-4 filter-card p-3 rounded shadow-sm bg-light">
+        <div class="col-md-3">
+            <select name="userId" class="form-control">
+                <option value="">-- Select User --</option>
+                @foreach (var user in users)
+                {
+                    <option value="@user.Value" selected="@(Context.Request.Query["userId"] == user.Value ? "selected" : null)">
+                        @user.Text
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="reservationDate" class="form-control" value="@Context.Request.Query["reservationDate"]" />
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-control">
+                <option value="">-- Select Status --</option>
+                <option value="Pending" selected="@(Context.Request.Query["status"] == "Pending" ? "selected" : null)">Pending</option>
+                <option value="Paid" selected="@(Context.Request.Query["status"] == "Paid" ? "selected" : null)">Paid</option>
+                <option value="Failed" selected="@(Context.Request.Query["status"] == "Failed" ? "selected" : null)">Failed</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-action="Index" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+
+    <!-- Table -->
+    <div class="table-responsive">
+        <table class="table custom-table">
+            <thead>
+                <tr>
+                    <th onclick="sortTable(0)">ID ⬍</th>
+                    <th onclick="sortTable(1)">User ⬍</th>
+                    <th onclick="sortTable(2)">Table No. ⬍</th>
+                    <th onclick="sortTable(3)">Guests ⬍</th>
+                    <th onclick="sortTable(4)">Reservation Date ⬍</th>
+                    <th>Status</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="reservationTable">
+                @if (Model != null && Model.Data != null && Model.Data.Any())
+                {
+                    foreach (var item in Model.Data)
+                    {
+                        <tr>
+                            <td class="fw-bold">#@item.ReservationId</td>
+                            <td>@item.User?.FullName</td>
+                            <td>@item.TableNumber</td>
+                            <td>@item.GuestsCount</td>
+                            <td>@item.ReservationDate?.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @if (item.Status == "Pending")
+                                {
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                }
+                                else if (item.Status == "Paid")
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else if (item.Status == "Failed")
+                                {
+                                    <span class="badge bg-danger">Failed</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@item.Status</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="AddEdit" asp-route-id="@item.ReservationId" class="btn btn-sm btn-primary me-1" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.ReservationId" class="btn btn-sm btn-danger delete-btn" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center">No reservations found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <nav>
+        <ul class="pagination justify-content-center">
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { page = i, pageSize = Model.PageSize })">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+</div>
+
+<!-- ✅ Custom CSS -->
+<style>
+    body {
+        background: #f9fafb;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .reservation-container {
+        max-width: 1200px;
+        background: #fff;
+        padding: 25px;
+        border-radius: 16px;
+        box-shadow: 0px 4px 20px rgba(0,0,0,0.05);
+    }
+
+    h2 {
+        font-weight: 700;
+        color: #111827;
+    }
+
+    /* Add Button */
+    .btn-success {
+        background-color: #f97316 !important;
+        border: none;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 8px 16px;
+        transition: 0.3s ease;
+    }
+
+        .btn-success:hover {
+            background-color: #ea580c !important;
+        }
+
+    /* Table Styling */
+    .custom-table {
+        border-collapse: separate;
+        border-spacing: 0 10px;
+        width: 100%;
+    }
+
+        .custom-table thead th {
+            background: #f3f4f6;
+            border: none;
+            font-weight: 600;
+            color: #374151;
+            cursor: pointer;
+            padding: 12px;
+        }
+
+        .custom-table tbody tr {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0px 2px 6px rgba(0,0,0,0.05);
+            transition: 0.2s ease;
+        }
+
+            .custom-table tbody tr:hover {
+                transform: translateY(-2px);
+                background: #f9fafb;
+            }
+
+        .custom-table td {
+            border: none;
+            padding: 12px;
+            vertical-align: middle;
+        }
+
+    /* Action Buttons */
+    .btn-sm {
+        border: none;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-weight: 600;
+        transition: 0.3s ease;
+    }
+
+    .btn-primary {
+        background: #3b82f6;
+    }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+    .btn-danger {
+        background: #ef4444;
+    }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+    /* Pagination */
+    .pagination .page-link {
+        border-radius: 8px;
+        margin: 0 3px;
+        color: #374151;
+    }
+
+    .pagination .page-item.active .page-link {
+        background: #f97316;
+        border: none;
+        color: #fff;
+    }
+
+    /* Filter card */
+    .filter-card {
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+    }
+</style>
+
+<!-- ✅ Custom JS -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Delete confirmation
+        document.querySelectorAll(".delete-btn").forEach(btn => {
+            btn.addEventListener("click", function (e) {
+                if (!confirm("Are you sure you want to delete this reservation?")) {
+                    e.preventDefault();
+                }
+            });
+        });
+    });
+
+    // Sort table columns
+    function sortTable(colIndex) {
+        let table = document.getElementById("reservationTable");
+        let rows = Array.from(table.rows);
+        let asc = table.getAttribute("data-sort-dir") !== "asc";
+        rows.sort((a, b) => {
+            let x = a.cells[colIndex].innerText.toLowerCase();
+            let y = b.cells[colIndex].innerText.toLowerCase();
+            return asc ? x.localeCompare(y) : y.localeCompare(x);
+        });
+        rows.forEach(r => table.appendChild(r));
+        table.setAttribute("data-sort-dir", asc ? "asc" : "desc");
+    }
+</script>
+
+<!-- ✅ Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">

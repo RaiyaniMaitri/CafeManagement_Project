@@ -1,0 +1,25 @@
+﻿@using Microsoft.AspNetCore.Http
+
+@{
+    var role = Context.Session.GetString("UserRole");
+
+    if (!string.IsNullOrEmpty(role))
+    {
+        if (role == "Admin")
+        {
+            Layout = "~/Views/Shared/_AdminLayout.cshtml";
+        }
+        else if (role == "Customer")
+        {
+            Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+        }
+        else if (role == "Staff")
+        {
+            Layout = "~/Views/Shared/_StaffLayout.cshtml";
+        }
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_Layout.cshtml";
+    }
+}

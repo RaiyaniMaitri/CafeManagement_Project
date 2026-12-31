@@ -1,0 +1,186 @@
+﻿@model MVC_CM.Models.CustomerDashboardViewModel
+@{
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+    ViewData["Title"] = "Menu";
+}
+
+<div class="container-fluid mt-3">
+    <div class="row">
+        <!-- left columns: categories + menu -->
+        <div class="col-lg-8">
+            <div class="mb-3">
+                <input class="form-control" placeholder="Search menu..." id="searchInput" />
+            </div>
+
+            <div class="mb-3 d-flex gap-2 flex-wrap">
+                @foreach (var cat in Model.Categories)
+                {
+                    <button class="btn btn-outline-secondary btn-sm category-btn" data-cat="@cat">@cat</button>
+                }
+            </div>
+
+            <div class="row" id="menuGrid">
+                @foreach (var item in Model.MenuItems)
+                {
+                    <div class="col-md-6 col-lg-4 mb-3 menu-card" data-category="@item.Category">
+                        <div class="card h-100 shadow-sm">
+                            <!-- load images directly from wwwroot/picture/{Id}.jpg -->
+                            <img src="~/picture/@(item.Id).jpg"
+                                 class="card-img-top"
+                                 style="height:140px;object-fit:cover"
+                                 alt="@item.Name" />
+
+                            <div class="card-body d-flex flex-column">
+                                <h6>@item.Name</h6>
+                                <p class="small text-muted mb-2">@item.Description</p>
+                                <div class="mt-auto d-flex justify-content-between align-items-center">
+                                    <strong>$@item.Price</strong>
+                                    <button class="btn btn-danger btn-sm" onclick="addToBill(@item.Id)">Add</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- right column: bill -->
+        <div class="col-lg-4">
+            <div class="card p-3 shadow-sm">
+                <h5>Bills</h5>
+                <ul id="billItems" class="list-group mb-3"></ul>
+
+                <div class="d-flex justify-content-between">
+                    <div>Subtotal</div><div>$<span id="subtotal">0.00</span></div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <div>Discount</div><div>$<span id="discount">0.00</span></div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <div>Tax</div><div>$<span id="tax">0.00</span></div>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fw-bold">
+                    <div>Total</div><div>$<span id="total">0.00</span></div>
+                </div>
+
+                <div class="mt-3">
+                    <h6>Payment Method</h6>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-secondary btn-sm">Cash</button>
+                        <button class="btn btn-outline-secondary btn-sm">Debit Card</button>
+                        <button class="btn btn-outline-secondary btn-sm">QR</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let bill = [];
+        const toCurrency = v => parseFloat(v).toFixed(2);
+
+        // async function addToBill(id) {
+        //     try {
+        //         // FIXED: Razor executes here correctly
+        //         const res = await fetch('@Url.Action("MenuItemDetails", "Customer")' + '?id=' + id);
+        //         if (!res.ok) {
+        //             alert('Failed to load item');
+        //             return;
+        //         }
+
+        //         const item = await res.json();
+
+        //         const found = bill.find(b => b.id === item.id);
+        //         if (found) {
+        //             found.qty += 1;
+        //         } else {
+        //             bill.push({ id: item.id, name: item.name, price: parseFloat(item.price), qty: 1 });
+        //         }
+
+        //         renderBill();
+
+        //         // Auto scroll to bill card
+        //         document.querySelector('#billItems').closest('.card').scrollIntoView({
+        //             behavior: 'smooth',
+        //             block: 'start'
+        //         });
+
+        //     } catch (e) {
+        //         console.error(e);
+        //     }
+        // }
+
+                async function addToBill(id) {
+            try {
+                const res = await fetch(`https://localhost:7299/api/MenuItem/${id}`);
+                if (!res.ok) {
+                    alert('Failed to load item');
+                    return;
+                }
+                const item = await res.json();
+
+                const found = bill.find(b => b.id === item.id);
+                if (found) {
+                    found.qty += 1;
+                } else {
+                    bill.push({ id: item.id, name: item.name, price: parseFloat(item.price), qty: 1 });
+                }
+
+                renderBill();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+
+        function renderBill() {
+            const list = document.getElementById('billItems');
+            list.innerHTML = '';
+            let subtotal = 0;
+
+            bill.forEach(it => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                li.innerHTML = `
+                    <div>
+                        <strong>${it.name}</strong>
+                        <div class='small'>Qty: ${it.qty}</div>
+                    </div>
+                    <div>$${toCurrency(it.price * it.qty)}</div>`;
+                list.appendChild(li);
+                subtotal += it.price * it.qty;
+            });
+
+            const discount = 0.00;
+            const tax = subtotal * 0.07;
+            const total = subtotal - discount + tax;
+
+            document.getElementById('subtotal').textContent = toCurrency(subtotal);
+            document.getElementById('discount').textContent = toCurrency(discount);
+            document.getElementById('tax').textContent = toCurrency(tax);
+            document.getElementById('total').textContent = toCurrency(total);
+        }
+
+        // Category filter
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', e => {
+                const cat = e.currentTarget.dataset.cat;
+                document.querySelectorAll('.menu-card').forEach(card => {
+                    card.style.display = card.dataset.category === cat || cat === '' ? 'block' : 'none';
+                });
+            });
+        });
+
+        // Search filter
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase();
+            document.querySelectorAll('.menu-card').forEach(card => {
+                const name = card.querySelector('h6').textContent.toLowerCase();
+                card.style.display = name.includes(q) ? 'block' : 'none';
+            });
+        });
+    </script>
+}

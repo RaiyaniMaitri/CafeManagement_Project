@@ -1,0 +1,227 @@
+﻿@{
+    ViewData["Title"] = "Inventory Management";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">Manage Inventory (AJAX + API)</h2>
+
+    <!-- ✅ Inventory Form -->
+    <form id="inventoryForm" class="row g-3">
+        <input type="hidden" id="InventoryId" name="InventoryId" />
+        <input type="hidden" id="CreatedAt" name="CreatedAt" />
+
+
+        <div class="col-md-4">
+            <label for="ItemName" class="form-label">Item Name</label>
+            <input type="text" id="ItemName" name="ItemName" class="form-control" required />
+        </div>
+
+        <div class="col-md-2">
+            <label for="Quantity" class="form-label">Quantity</label>
+            <input type="number" id="Quantity" name="Quantity" class="form-control" min="0" required />
+        </div>
+
+        <div class="col-md-2">
+            <label for="Unit" class="form-label">Unit</label>
+            <select id="Unit" name="Unit" class="form-select" required>
+                <option value="">-- Select Unit --</option>
+                <option>Kg</option>
+                <option>Gram</option>
+                <option>Liter</option>
+                <option>Piece</option>
+                <option>Packet</option>
+                <option>Dozen</option>
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label for="SupplierName" class="form-label">Supplier Name</label>
+            <input type="text" id="SupplierName" name="SupplierName" class="form-control" required />
+        </div>
+
+        <div class="col-md-6">
+            <label for="UserId" class="form-label">User</label>
+            <select id="UserId" name="UserId" class="form-select"></select>
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="button" class="btn btn-secondary" onclick="resetInventoryForm()">Reset</button>
+        </div>
+    </form>
+
+    <hr class="my-4" />
+
+    <!-- ✅ Inventory Table -->
+    <table class="table table-bordered table-striped" id="inventoryTable">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Qty</th>
+                <th>Unit</th>
+                <th>Supplier</th>
+                <th>User</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        const inventoryApiUrl = "https://localhost:7299/api/Inventory";
+        const userApiUrl = "https://localhost:7299/api/Inventory/dropdown/users";
+
+        $(document).ready(function () {
+            loadInventories();
+            loadUsers();
+
+            // ✅ Insert / Update
+            $("#inventoryForm").submit(function (e) {
+                e.preventDefault();
+
+                let inventoryId = $("#InventoryId").val();
+                let data = {
+                    inventoryId: inventoryId ? parseInt(inventoryId) : 0,
+                    itemName: $("#ItemName").val(),
+                    quantity: parseInt($("#Quantity").val()),
+                    unit: $("#Unit").val(),
+                    supplierName: $("#SupplierName").val(),
+                    userId: parseInt($("#UserId").val())
+                };
+
+                if (inventoryId) {
+                    // Update
+                    $.ajax({
+                        url: `${inventoryApiUrl}/${inventoryId}`,
+                        type: "PUT",
+                        data: JSON.stringify(data),
+                        contentType: "application/json",
+                        success: function () {
+                            alert("Inventory updated!");
+                            resetInventoryForm();
+                            loadInventories();
+                        },
+                        error: function (xhr) {
+                            console.error("Update error:", xhr.responseText);
+                            alert("Error updating inventory!");
+                        }
+                    });
+                } else {
+                    // Insert
+                    $.ajax({
+                        url: inventoryApiUrl + "/Add",
+                        type: "POST",
+                        data: JSON.stringify(data),
+                        contentType: "application/json",
+                        success: function () {
+                            alert("Inventory added!");
+                            resetInventoryForm();
+                            loadInventories();
+                        },
+                        error: function (xhr) {
+                            console.error("Insert error:", xhr.responseText);
+                            alert("Error adding inventory!");
+                        }
+                    });
+                }
+            });
+        });
+
+        // ✅ Load all inventories
+        function loadInventories() {
+            $.get(inventoryApiUrl + "/GetAll", function (data) {
+                let rows = "";
+                $.each(data, function (i, item) {
+                    rows += `
+                        <tr>
+                            <td>${item.inventoryId}</td>
+                            <td>${item.itemName}</td>
+                            <td>${item.quantity}</td>
+                            <td>${item.unit}</td>
+                            <td>${item.supplierName}</td>
+                            <td>${item.userName ?? ""}</td>
+                            
+                            <td>
+                                <button class="btn btn-sm btn-warning" onclick="editInventory(${item.inventoryId})">Edit</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteInventory(${item.inventoryId})">Delete</button>
+                            </td>
+                        </tr>`;
+                });
+                $("#inventoryTable tbody").html(rows);
+            }).fail(function (xhr) {
+                console.error("Load error:", xhr.responseText);
+                alert("Failed to load inventories.");
+            });
+        }
+
+        // ✅ Load users dropdown
+        function loadUsers() {
+            $.get(userApiUrl, function (data) {
+                let options = "<option value=''>-- Select User --</option>";
+                $.each(data, function (i, user) {
+                    options += `<option value="${user.userId}">${user.fullName}</option>`;
+                });
+                $("#UserId").html(options);
+            }).fail(function (xhr) {
+                console.error("User load error:", xhr.responseText);
+                alert("Failed to load users.");
+            });
+        }
+
+        // ✅ Edit inventory
+        // function editInventory(id) {
+        //     $.get(`${inventoryApiUrl}/${id}`, function (data) {
+        //         $("#InventoryId").val(data.inventoryId);
+        //         $("#ItemName").val(data.itemName);
+        //         $("#Quantity").val(data.quantity);
+        //         $("#Unit").val(data.unit);
+        //         $("#SupplierName").val(data.supplierName);
+        //         $("#UserId").val(data.userId);
+        //     }).fail(function (xhr) {
+        //         console.error("Edit error:", xhr.responseText);
+        //     });
+        // }
+                function editInventory(id) {
+            $.get(`${inventoryApiUrl}/${id}`, function (data) {
+                $("#InventoryId").val(data.inventoryId);
+                $("#ItemName").val(data.itemName);
+                $("#Quantity").val(data.quantity);
+                $("#Unit").val(data.unit);
+                $("#SupplierName").val(data.supplierName);
+                $("#UserId").val(data.userId);
+                $("#CreatedAt").val(data.createdAt); // store original date
+            }).fail(function (xhr) {
+                console.error("Edit error:", xhr.responseText);
+            });
+        }
+
+
+        // ✅ Delete inventory
+        function deleteInventory(id) {
+            if (confirm("Are you sure?")) {
+                $.ajax({
+                    url: `${inventoryApiUrl}/${id}`,
+                    type: "DELETE",
+                    success: function () {
+                        alert("Deleted successfully!");
+                        loadInventories();
+                    },
+                    error: function (xhr) {
+                        console.error("Delete error:", xhr.responseText);
+                        alert("Error deleting inventory!");
+                    }
+                });
+            }
+        }
+
+        // ✅ Reset form
+        function resetInventoryForm() {
+            $("#InventoryId").val("");
+            $("#inventoryForm")[0].reset();
+        }
+    </script>
+}

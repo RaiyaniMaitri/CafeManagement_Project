@@ -1,0 +1,124 @@
+﻿@model MVC_CM.Models.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    body {
+        background-color: #fffaf5;
+    }
+
+    #revenueChart, #perfChart {
+        height: 300px !important;
+        width: 100% !important;
+    }
+
+    .card {
+        overflow: hidden;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <h2>Admin Dashboard</h2>
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mt-3">
+        <div class="col-md-3"><div class="card p-3"><div class="text-muted">Available Dishes</div><h3>@Model.AvailableDishes</h3></div></div>
+        <div class="col-md-3"><div class="card p-3"><div class="text-muted">Total Orders</div><h3>@Model.TotalOrders</h3></div></div>
+        <div class="col-md-3"><div class="card p-3"><div class="text-muted">Total Sales</div><h3>$@Model.TotalSales</h3></div></div>
+        <div class="col-md-3"><div class="card p-3"><div class="text-muted">Total Profit</div><h3>$@Model.TotalProfit</h3></div></div>
+    </div>
+
+    <div class="row mt-4">
+        <!-- Revenue Chart -->
+        <div class="col-md-7">
+            <div class="card p-3">
+                <h6>Total Revenue</h6>
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Performance Donut -->
+        <div class="col-md-5">
+            <div class="card p-3">
+                <h6>Performance</h6>
+                <canvas id="perfChart"></canvas>
+                <div class="mt-2">
+                    <small>Completed: @Model.PerformanceData.ElementAtOrDefault(0)</small><br />
+                    <small>Pending: @Model.PerformanceData.ElementAtOrDefault(1)</small><br />
+                    <small>Cancelled: @Model.PerformanceData.ElementAtOrDefault(2)</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card p-3">
+                <h6>Recent Orders</h6>
+                <table class="table table-striped">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Dish</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentOrders.Any())
+                        {
+                            foreach (var r in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <td>@r.OrderId</td>
+                                    <td>@r.ItemName</td>
+                                    <td>$@r.Price</td>
+                                    <td><span class="badge @(r.Status=="Completed"?"bg-success":"bg-warning")">@r.Status</span></td>
+                                    <td>@(r.OrderDate?.ToString("dd MMM yyyy"))</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No recent orders</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const months = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Months));
+        const revenue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueData));
+        const perf = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PerformanceData));
+
+        // Revenue Chart
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [{ label: 'Revenue', data: revenue, backgroundColor: 'rgba(75,192,192,0.6)', borderColor: 'rgba(75,192,192,1)', borderWidth: 1 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+
+        // Performance Doughnut Chart
+        new Chart(document.getElementById('perfChart'), {
+            type: 'doughnut',
+            data: { labels: ['Completed','Pending','Cancelled'], datasets: [{ data: perf, backgroundColor: ['#36a2eb','#ff6384','#ffcd56'] }] },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    </script>
+}

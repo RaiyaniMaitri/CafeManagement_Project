@@ -1,0 +1,48 @@
+@model API_CM.Models.StaffScheduleModel
+@{
+    ViewData["Title"] = Model.ScheduleId == 0 ? "Add Staff Schedule" : "Edit Staff Schedule";
+}
+
+<div class="container mt-4">
+    <h2>@ViewData["Title"]</h2>
+    <h3 class="text-danger">@TempData["Error"]</h3>
+
+    <form asp-action="AddEdit" method="post">
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+        <input type="hidden" asp-for="ScheduleId" />
+
+        <div class="mb-3">
+            <label asp-for="StaffId" class="form-label">Staff</label>
+            <select asp-for="StaffId" asp-items="ViewBag.Users" class="form-control">
+                <option value="">-- Select Staff --</option>
+            </select>
+            <span asp-validation-for="StaffId" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ShiftDate" class="form-label">Shift Date</label>
+            <input asp-for="ShiftDate" type="date" class="form-control" />
+            <span asp-validation-for="ShiftDate" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ShiftStart" class="form-label">Shift Start</label>
+            <input asp-for="ShiftStart" type="time" class="form-control" />
+            <span asp-validation-for="ShiftStart" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ShiftEnd" class="form-label">Shift End</label>
+            <input asp-for="ShiftEnd" type="time" class="form-control" />
+            <span asp-validation-for="ShiftEnd" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">@(Model.ScheduleId == 0 ? "Add" : "Update")</button>
+        <a asp-action="Index" class="btn btn-secondary">Back</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
